@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>部门工位 AI 自动化管理平台</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* PCG 品牌四色 */
+  --pcg-blue:#3858E9;
+  --pcg-blue-2:#4F6DF5;
+  --pcg-purple:#A855F7;
+  --pcg-pink:#EC4899;
+  --pcg-orange:#F59E0B;
+
+  --bg:#F5F7FB;
+  --panel:#FFFFFF;
+  --line:#E6EAF3;
+  --text:#1A2138;
+  --muted:#6B7393;
+  --soft:#F0F2F8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:"Inter","PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
+button{font-family:inherit;cursor:pointer;border:none}
+
+/* 顶部品牌色条 */
+.brand-bar{height:6px;display:flex}
+.brand-bar div{flex:1}
+.brand-bar div:nth-child(1){background:var(--pcg-blue)}
+.brand-bar div:nth-child(2){background:var(--pcg-purple)}
+.brand-bar div:nth-child(3){background:var(--pcg-pink)}
+.brand-bar div:nth-child(4){background:var(--pcg-orange)}
+
+.app{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 6px)}
+
+/* Sidebar */
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:24px 14px;position:sticky;top:6px;height:calc(100vh - 6px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:28px;padding:0 6px}
+.logo-icon{width:34px;height:34px;border-radius:8px;background:var(--pcg-blue);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700}
+.logo-sub{font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:8px;color:#4a5275;cursor:pointer;margin-bottom:3px;transition:all .15s;font-size:13px;font-weight:500}
+.nav-item:hover{background:var(--soft)}
+.nav-item.active{color:#fff;font-weight:600}
+.nav-item.active.blue{background:var(--pcg-blue)}
+.nav-item.active.purple{background:var(--pcg-purple)}
+.nav-item.active.pink{background:var(--pcg-pink)}
+.nav-item.active.orange{background:var(--pcg-orange)}
+.nav-dot{width:8px;height:8px;border-radius:2px}
+.nav-dot.blue{background:var(--pcg-blue)}
+.nav-dot.purple{background:var(--pcg-purple)}
+.nav-dot.pink{background:var(--pcg-pink)}
+.nav-dot.orange{background:var(--pcg-orange)}
+.nav-item.active .nav-dot{background:#fff}
+
+/* Main */
+.main{padding:0;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line);background:#fff}
+.page-title{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+.page-tag{font-size:11px;padding:3px 10px;border-radius:4px;color:#fff;font-weight:500}
+.tag-blue{background:var(--pcg-blue)} .tag-purple{background:var(--pcg-purple)}
+.tag-pink{background:var(--pcg-pink)} .tag-orange{background:var(--pcg-orange)}
+.user-chip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--pcg-blue);display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;font-size:12px}
+
+.content{padding:24px 28px;max-width:1500px}
+.page{display:none}
+.page.active{display:block}
+
+/* Panel */
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+.panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.panel-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
+.title-bar{width:4px;height:16px;border-radius:2px}
+.bar-blue{background:var(--pcg-blue)} .bar-purple{background:var(--pcg-purple)}
+.bar-pink{background:var(--pcg-pink)} .bar-orange{background:var(--pcg-orange)}
+.panel-sub{font-size:12px;color:var(--muted)}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--text);font-size:12px;display:inline-flex;align-items:center;gap:6px;transition:all .15s;font-weight:500}
+.btn:hover{border-color:var(--pcg-blue);color:var(--pcg-blue)}
+.btn.blue{background:var(--pcg-blue);color:#fff;border-color:var(--pcg-blue)}
+.btn.blue:hover{background:#2845D6;border-color:#2845D6;color:#fff}
+.btn.purple{background:var(--pcg-purple);color:#fff;border-color:var(--pcg-purple)}
+.btn.pink{background:var(--pcg-pink);color:#fff;border-color:var(--pcg-pink)}
+.btn.orange{background:var(--pcg-orange);color:#fff;border-color:var(--pcg-orange)}
+.btn.ghost{background:transparent}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;padding:11px 10px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);font-size:12px;background:var(--soft)}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#FAFBFF}
+
+.tag{font-size:11px;padding:2px 8px;border-radius:4px;display:inline-block;font-weight:500}
+.tag.blue{background:rgba(56,88,233,.1);color:var(--pcg-blue)}
+.tag.purple{background:rgba(168,85,247,.1);color:var(--pcg-purple)}
+.tag.pink{background:rgba(236,72,153,.1);color:var(--pcg-pink)}
+.tag.orange{background:rgba(245,158,11,.12);color:#B45309}
+.tag.gray{background:var(--soft);color:var(--muted)}
+.tag.ok{background:rgba(34,197,94,.12);color:#15803D}
+.tag.err{background:rgba(239,68,68,.12);color:#B91C1C}
+
+/* ========= ① 导入与初始化（蓝） ========= */
+.upload-zone{border:2px dashed #C5CDE3;border-radius:10px;padding:40px;text-align:center;background:#FAFBFF;cursor:pointer;transition:all .2s}
+.upload-zone:hover{border-color:var(--pcg-blue);background:rgba(56,88,233,.04)}
+.upload-icon{width:56px;height:56px;border-radius:12px;background:var(--pcg-blue);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:24px;margin-bottom:10px}
+
+.map-grid-2col{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+.mapping-box{background:var(--soft);border-radius:8px;padding:14px}
+.mapping-row{display:flex;align-items:center;gap:10px;padding:10px;background:#fff;border-radius:6px;margin-bottom:8px;font-size:12px}
+.mapping-row .arrow{color:var(--pcg-blue);font-weight:700}
+.mapping-row.err .arrow{color:#B91C1C}
+.mapping-row.warn .arrow{color:#B45309}
+
+/* ========= ② 企微架构关联（紫） ========= */
+.tree-node{padding:10px 14px;border-radius:6px;margin-bottom:6px;display:flex;align-items:center;gap:10px;border:1px solid var(--line)}
+.tree-node.lv1{background:rgba(168,85,247,.08);font-weight:600;border-color:rgba(168,85,247,.2)}
+.tree-node.lv2{margin-left:24px;background:#fff}
+.tree-node.lv3{margin-left:48px;font-size:12px;background:#FAFBFF}
+.type-pill{padding:2px 8px;border-radius:4px;font-size:11px;margin-left:auto;font-weight:500}
+
+/* ========= ③ 入职分配（紫） ========= */
+.flow-track{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.flow-step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;position:relative}
+.flow-step .num{width:28px;height:28px;border-radius:50%;background:var(--pcg-purple);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;margin-bottom:10px}
+.flow-step.pink .num{background:var(--pcg-pink)}
+.flow-step h4{margin:0 0 6px;font-size:13px;font-weight:600}
+.flow-step p{margin:0;font-size:12px;color:var(--muted);line-height:1.6}
+.flow-step::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--pcg-purple);font-weight:700;z-index:2}
+.flow-step:last-child::after{display:none}
+.flow-track.pink .flow-step::after{color:var(--pcg-pink)}
+
+/* ========= ⑤ 可视化看板（蓝） ========= */
+.filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.filter-row select,.filter-row input{background:#fff;border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:6px;font-size:12px;font-family:inherit}
+.filter-row select:focus,.filter-row input:focus{outline:none;border-color:var(--pcg-blue)}
+
+.floor-wrap{display:grid;grid-template-columns:1fr 320px;gap:18px}
+.floor-canvas{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.floor-grid{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;margin-top:10px}
+.seat{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;cursor:pointer;transition:all .15s;border:1px solid transparent;color:#fff;font-weight:500}
+.seat.empty{background:#E5EAF5;color:#9097B5}
+.seat.formal{background:var(--pcg-blue)}
+.seat.temp{background:var(--pcg-orange)}
+.seat.dim{opacity:.18}
+.seat.highlight{box-shadow:0 0 0 2px var(--pcg-pink);transform:scale(1.08);z-index:5}
+.seat:hover{transform:scale(1.12);z-index:5}
+.zone-label{font-size:12px;color:var(--text);margin:14px 0 6px;font-weight:600;display:flex;align-items:center;gap:8px}
+.zone-label::before{content:"";width:3px;height:12px;background:var(--pcg-blue);border-radius:2px}
+
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:12px;color:var(--muted);margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.legend-item{display:flex;align-items:center;gap:6px}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+
+.detail-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+.detail-empty{color:var(--muted);text-align:center;padding:50px 0;font-size:12px}
+
+/* ========= ⑥ 成本汇总（橙） ========= */
+.cost-bar-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cost-bar-row:last-child{border-bottom:none}
+.cost-bar-name{width:90px;font-weight:500;font-size:13px}
+.cost-bar-track{flex:1;height:22px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}
+.cost-bar-fill{height:100%;background:var(--pcg-orange);border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:11px;font-weight:600}
+.cost-bar-num{width:110px;text-align:right;font-weight:600;color:var(--text);font-size:13px}
+
+/* ========= ④ 离职释放（粉） ========= */
+.release-item{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 100px;gap:10px;padding:12px;border:1px solid var(--line);border-radius:8px;align-items:center;font-size:12px;margin-bottom:8px}
+.release-item .name{font-weight:600}
+
+/* Modal */
+.modal-mask{position:fixed;inset:0;background:rgba(15,20,40,.5);display:none;align-items:center;justify-content:center;z-index:99}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:10px;padding:24px;width:480px;max-width:92vw}
+.modal-h{font-weight:600;font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.form-row input,.form-row select{width:100%;background:#fff;border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:6px;font-size:12.5px;font-family:inherit}
+
+.toast{position:fixed;top:80px;right:24px;background:#fff;border-left:4px solid var(--pcg-blue);padding:12px 18px;border-radius:6px;font-size:13px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none}
+.toast.show{display:block}
+
+.tip{position:absolute;background:#1A2138;color:#fff;padding:5px 10px;border-radius:4px;font-size:11px;pointer-events:none;z-index:100;white-space:nowrap;display:none}
+</style>
+</head>
+<body>
+<div class="brand-bar"><div></div><div></div><div></div><div></div></div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">P</div>
+      <div>SeatOps<div class="logo-sub">部门工位管理平台</div></div>
+    </div>
+    <div class="nav-item active blue" data-page="import" data-color="blue"><span class="nav-dot blue"></span>① Excel 导入与初始化</div>
+    <div class="nav-item" data-page="wecom" data-color="purple"><span class="nav-dot purple"></span>② 企微架构关联</div>
+    <div class="nav-item" data-page="hire" data-color="purple"><span class="nav-dot purple"></span>③ 入职触发分配</div>
+    <div class="nav-item" data-page="leave" data-color="pink"><span class="nav-dot pink"></span>④ 离职触发释放</div>
+    <div class="nav-item" data-page="map" data-color="blue"><span class="nav-dot blue"></span>⑤ 可视化全局看板</div>
+    <div class="nav-item" data-page="cost" data-color="orange"><span class="nav-dot orange"></span>⑥ 成本数据汇总</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="page-title" id="pageTitle"><span class="page-tag tag-blue" id="pageTag">模块 01</span><span id="pageName">Excel 导入与初始化</span></div>
+      <div class="user-chip"><div class="avatar">王</div>王钰婷 · 管理员</div>
+    </div>
+
+    <div class="content">
+
+      <!-- ① Excel 导入与初始化 -->
+      <section class="page active" id="page-import">
+        <div class="panel">
+          <div class="panel-h">
+            <div class="panel-title"><span class="title-bar bar-blue"></span>上传部门工位 Excel 表</div>
+            <div class="panel-sub">支持 .xlsx / .xls 格式</div>
+          </div>
+          <div class="upload-zone" onclick="toast('已识别 290 条工位记录，进入双向映射校验')">
+            <div class="upload-icon">📥</div>
+            <div style="font-weight:600;margin-bottom:4px;font-size:14px">拖拽 Excel 文件到此处或点击上传</div>
+            <div style="font-size:12px;color:var(--muted)">系统将自动可视化座位分布，并与数据库在职员工表进行双向映射</div>
+            <button class="btn blue" style="margin-top:14px" onclick="event.stopPropagation();toast('已识别 290 条工位记录')">选择文件</button>
+          </div>
+        </div>
+
+        <div class="map-grid-2col">
+          <div class="panel">
+            <div class="panel-h">
+              <div class="panel-title"><span class="title-bar bar-blue"></span>双向映射校验</div>
+              <div class="panel-sub">工位表 ⇄ 在职员工表</div>
+            </div>
+            <div class="mapping-box">
+              <div class="mapping-row"><b>WP-0021</b><span class="arrow">⇄</span><span>陈梓涵 / 产品 A 组</span><span class="tag ok" style="margin-left:auto">已匹配</span></div>
+              <div class="mapping-row"><b>WP-0042</b><span class="arrow">⇄</span><span>李雨萱 / 研发一组</span><span class="tag ok" style="margin-left:auto">已匹配</span></div>
+              <div class="mapping-row err"><b>WP-0078</b><span class="arrow">✕</span><span>记录"林若曦"，员工库无此人</span><span class="tag err" style="margin-left:auto">报错</span></div>
+              <div class="mapping-row warn"><b>—</b><span class="arrow">⇄</span><span>员工"刘宇航"在员工表，工位表无记录</span><span class="tag orange" style="margin-left:auto">缺失</span></div>
+              <div class="mapping-row err"><b>WP-0156</b><span class="arrow">✕</span><span>同时绑定 2 名员工</span><span class="tag err" style="margin-left:auto">冲突</span></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-h">
+              <div class="panel-title"><span class="title-bar bar-blue"></span>解析结果</div>
+            </div>
+            <table class="tbl">
+              <tbody>
+                <tr><td>工位记录数</td><td style="text-align:right"><b>290</b></td></tr>
+                <tr><td>识别中心</td><td style="text-align:right"><b>15</b></td></tr>
+                <tr><td>识别组别</td><td style="text-align:right"><b>31</b></td></tr>
+                <tr><td>双向匹配成功</td><td style="text-align:right"><span class="tag ok">278 条</span></td></tr>
+                <tr><td>工位表有 / 员工表无</td><td style="text-align:right"><span class="tag err">7 条</span></td></tr>
+                <tr><td>员工表有 / 工位表无</td><td style="text-align:right"><span class="tag orange">5 条</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 企微架构关联 -->
+      <section class="page" id="page-wecom">
+        <div class="panel">
+          <div class="panel-h">
+            <div class="panel-title"><span class="title-bar bar-purple"></span>识别名字 → 自动关联企微中心 / 组别 / 员工类型</div>
+            <div class="panel-sub">正式员工 → 标准工位 ｜ 临卡 → 驻场 / 实习 / 项目实习 / 外包</div>
+          </div>
+
+          <div class="map-grid-2col">
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px">企微组织架构（自动同步）</div>
+              <div class="tree-node lv1">📁 PCG 商业产品部</div>
+              <div class="tree-node lv2">📂 业务支持中心</div>
+              <div class="tree-node lv3">└ 秘书一组 · 6 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 6</span></div>
+              <div class="tree-node lv3">└ 行政支持组 · 8 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 7</span><span class="type-pill" style="background:rgba(245,158,11,.12);color:#B45309">临卡 1</span></div>
+              <div class="tree-node lv2">📂 平台研发中心</div>
+              <div class="tree-node lv3">└ 平台研发一组 · 18 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 16</span><span class="type-pill" style="background:rgba(245,158,11,.12);color:#B45309">临卡 2</span></div>
+              <div class="tree-node lv3">└ 平台研发二组 · 16 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 14</span><span class="type-pill" style="background:rgba(245,158,11,.12);color:#B45309">临卡 2</span></div>
+              <div class="tree-node lv2">📂 广告中心</div>
+              <div class="tree-node lv3">└ 广告产品组 · 14 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 12</span><span class="type-pill" style="background:rgba(245,158,11,.12);color:#B45309">临卡 2</span></div>
+              <div class="tree-node lv2">📂 跨端产品中心</div>
+              <div class="tree-node lv3">└ 跨端产品组 · 12 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 10</span><span class="type-pill" style="background:rgba(245,158,11,.12);color:#B45309">临卡 2</span></div>
+              <div class="tree-node lv2">📂 增长与市场中心</div>
+              <div class="tree-node lv3">└ 增长策略组 · 10 人 <span class="type-pill" style="background:rgba(56,88,233,.12);color:var(--pcg-blue)">标准工位 9</span><span class="type-pill" style="background:rgba(245,158,11,.12);color:#B45309">临卡 1</span></div>
+              <div style="font-size:11px;color:var(--muted);margin-top:8px;padding-left:8px">⋯ 其余 10 个中心已加载（共 15 个）</div>
+            </div>
+
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px">工位类型规则</div>
+              <table class="tbl">
+                <thead><tr><th>员工类型</th><th>工位类型</th></tr></thead>
+                <tbody>
+                  <tr><td>正式员工</td><td><span class="tag blue">标准工位</span></td></tr>
+                  <tr><td>驻场</td><td><span class="tag orange">临卡工位</span></td></tr>
+                  <tr><td>实习</td><td><span class="tag orange">临卡工位</span></td></tr>
+                  <tr><td>项目实习</td><td><span class="tag orange">临卡工位</span></td></tr>
+                  <tr><td>外包</td><td><span class="tag orange">临卡工位</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 入职触发工位分配 -->
+      <section class="page" id="page-hire">
+        <div class="panel">
+          <div class="panel-h">
+            <div class="panel-title"><span class="title-bar bar-purple"></span>入职流程发起 → 自动分配工位</div>
+            <div class="panel-sub">根据新员工组别，自动寻找最近的空卡位匹配</div>
+          </div>
+
+          <div class="flow-track">
+            <div class="flow-step"><div class="num">1</div><h4>HR 发起入职流程</h4><p>同步姓名 / 中心 / 组别 / 员工类型</p></div>
+            <div class="flow-step"><div class="num">2</div><h4>定位组别坐标</h4><p>查找该组现有组员工位中心点</p></div>
+            <div class="flow-step"><div class="num">3</div><h4>匹配最近空卡位</h4><p>正式员工 → 空标准工位<br/>临卡员工 → 空临卡工位</p></div>
+            <div class="flow-step"><div class="num">4</div><h4>状态更新为已占用</h4><p>绑定员工，看板实时同步</p></div>
+          </div>
+
+          <button class="btn purple" style="margin-top:18px" onclick="openModal('hire')">▶ 模拟一次入职分配</button>
+
+          <div style="margin-top:24px">
+            <div style="font-size:13px;font-weight:600;margin-bottom:10px">待分配工位清单</div>
+            <div class="release-item">
+              <div class="name">林书瑶</div>
+              <div>平台研发一组 · 正式</div>
+              <div>建议 WP-0067 <span class="tag blue">标准</span></div>
+              <div>入职日：2026-05-20</div>
+              <div><span class="tag purple">待分配</span></div>
+            </div>
+            <div class="release-item">
+              <div class="name">周宇轩</div>
+              <div>广告产品组 · 实习</div>
+              <div>建议 WP-0142 <span class="tag orange">临卡</span></div>
+              <div>入职日：2026-05-22</div>
+              <div><span class="tag purple">待分配</span></div>
+            </div>
+            <div class="release-item">
+              <div class="name">赵思琪</div>
+              <div>跨端产品组 · 正式</div>
+              <div>建议 WP-0085 <span class="tag blue">标准</span></div>
+              <div>入职日：2026-05-26</div>
+              <div><span class="tag purple">待分配</span></div>
+            </div>
+            <div class="release-item">
+              <div class="name">黄沐辰</div>
+              <div>增长策略组 · 外包</div>
+              <div>建议 WP-0211 <span class="tag orange">临卡</span></div>
+              <div>入职日：2026-06-01</div>
+              <div><span class="tag purple">待分配</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ④ 离职触发工位释放 -->
+      <section class="page" id="page-leave">
+        <div class="panel">
+          <div class="panel-h">
+            <div class="panel-title"><span class="title-bar bar-pink"></span>离职流程发起 → 自动清除绑定 · 释放工位</div>
+            <div class="panel-sub">系统自动清除绑定数据，工位状态恢复为空位</div>
+          </div>
+
+          <div class="flow-track pink">
+            <div class="flow-step pink"><div class="num">1</div><h4>HR 发起离职流程</h4><p>同步离职日 + 工号</p></div>
+            <div class="flow-step pink"><div class="num">2</div><h4>定位绑定工位</h4><p>查询当前使用记录</p></div>
+            <div class="flow-step pink"><div class="num">3</div><h4>清除绑定数据</h4><p>移除人员信息</p></div>
+            <div class="flow-step pink"><div class="num">4</div><h4>状态恢复为空位</h4><p>进入待分配池</p></div>
+          </div>
+
+          <div style="margin-top:20px">
+            <div style="font-size:13px;font-weight:600;margin-bottom:10px">待释放清单</div>
+            <div class="release-item">
+              <div class="name">刘子轩</div>
+              <div>平台研发一组 · 正式</div>
+              <div>WP-0123 <span class="tag blue">标准</span></div>
+              <div>离职日：2026-05-31</div>
+              <div><span class="tag pink">待释放</span></div>
+            </div>
+            <div class="release-item">
+              <div class="name">吴雨萱</div>
+              <div>商业设计中心 · 实习</div>
+              <div>WP-0207 <span class="tag orange">临卡</span></div>
+              <div>离职日：2026-06-15</div>
+              <div><span class="tag pink">待释放</span></div>
+            </div>
+            <div class="release-item">
+              <div class="name">陈一帆</div>
+              <div>广告中心 · 外包</div>
+              <div>WP-0188 <span class="tag orange">临卡</span></div>
+              <div>合同到期：2026-06-30</div>
+              <div><span class="tag pink">待释放</span></div>
+            </div>
+          </div>
+
+          <button class="btn pink" style="margin-top:18px" onclick="openModal('leave')">▶ 模拟一次离职释放</button>
+        </div>
+      </section>
+
+      <!-- ⑤ 可视化全局看板 -->
+      <section class="page" id="page-map">
+        <div class="panel">
+          <div class="panel-h">
+            <div class="panel-title"><span class="title-bar bar-blue"></span>实时显示各楼层工位占用</div>
+            <div class="panel-sub">支持中心 / 部门 / 组别筛选 — 点哪个中心，地图就只亮起该中心</div>
+          </div>
+
+          <div class="filter-row">
+            <select id="floor-sel"><option>20F · PCG 商业产品部</option><option>21F · PCG 商业产品部（拓展）</option></select>
+            <select id="center-sel">
+              <option value="all">全部中心（15）</option>
+              <option>业务支持中心</option>
+              <option>平台研发中心</option>
+              <option>广告中心</option>
+              <option>跨端产品中心</option>
+              <option>增长与市场中心</option>
+              <option>数据科学中心</option>
+              <option>商业策略中心</option>
+              <option>客户运营中心</option>
+              <option>商业化产品中心</option>
+              <option>视频商业化中心</option>
+              <option>商业设计中心</option>
+              <option>商业法务中心</option>
+              <option>财务结算中心</option>
+              <option>国际业务中心</option>
+              <option>技术中台中心</option>
+            </select>
+            <select id="group-sel">
+              <option value="all">全部组别</option>
+              <option>秘书一组</option><option>行政支持组</option>
+              <option>平台研发一组</option><option>平台研发二组</option>
+              <option>广告产品组</option><option>跨端产品组</option><option>增长策略组</option>
+            </select>
+            <select id="type-sel">
+              <option value="all">全部类型</option>
+              <option value="formal">正式（标准工位）</option>
+              <option value="temp">临卡（驻场/实习/外包）</option>
+            </select>
+            <input placeholder="🔍 搜索员工 / 工位号" id="search-seat" style="flex:1;min-width:200px"/>
+            <button class="btn ghost" onclick="resetMap()">🔄 重置</button>
+          </div>
+
+          <div class="floor-wrap">
+            <div class="floor-canvas">
+              <div class="zone-label">A 区 · 业务支持中心 / 平台研发中心</div>
+              <div class="floor-grid" id="zoneA"></div>
+              <div class="zone-label">B 区 · 广告中心 / 跨端产品中心 / 增长与市场中心</div>
+              <div class="floor-grid" id="zoneB"></div>
+              <div class="zone-label">C 区 · 数据科学 / 商业策略 / 客户运营 / 商业化产品</div>
+              <div class="floor-grid" id="zoneC"></div>
+              <div class="legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--pcg-blue)"></div>正式员工（标准工位）</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--pcg-orange)"></div>临卡（驻场 / 实习 / 外包）</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#E5EAF5"></div>空闲工位</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="detail-card" id="seat-detail">
+                <div class="detail-empty">👈 点击工位查看详情</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑥ 成本数据汇总 -->
+      <section class="page" id="page-cost">
+        <div class="panel">
+          <div class="panel-h">
+            <div class="panel-title"><span class="title-bar bar-orange"></span>各中心工位成本汇总</div>
+            <div class="panel-sub">供内部了解 · 必要时由管理员向 GM 定期汇报同步</div>
+          </div>
+
+          <div id="cost-bars"></div>
+
+          <table class="tbl" style="margin-top:20px">
+            <thead><tr><th>中心</th><th>工位数</th><th>正式（标准）</th><th>临卡</th><th>月成本</th><th>占比</th></tr></thead>
+            <tbody id="cost-tbl"></tbody>
+            <tr style="background:var(--soft);font-weight:600"><td>合计</td><td>290</td><td>244</td><td>46</td><td>¥ 218,080</td><td>100%</td></tr>
+          </table>
+
+          <button class="btn orange" style="margin-top:18px">📤 导出汇报材料</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-mask" id="modal">
+  <div class="modal">
+    <div class="modal-h" id="modal-title">模拟入职分配</div>
+    <div id="modal-body"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn blue" id="modal-ok">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const lastNames='王李张刘陈杨黄赵周吴徐孙马朱胡郭'.split('');
+const firstNames=['钰婷','子轩','梓涵','宇航','思琪','一帆','嘉怡','子墨','沐辰','若曦','梓豪','雨萱','浩然','欣怡','俊杰','可欣'];
+function randName(){return lastNames[Math.floor(Math.random()*lastNames.length)]+firstNames[Math.floor(Math.random()*firstNames.length)]}
+
+const centerMap={
+  A:['业务支持中心','平台研发中心'],
+  B:['广告中心','跨端产品中心','增长与市场中心'],
+  C:['数据科学中心','商业策略中心','客户运营中心','商业化产品中心']
+};
+const groupMap={
+  '业务支持中心':['秘书一组','行政支持组'],
+  '平台研发中心':['平台研发一组','平台研发二组'],
+  '广告中心':['广告产品组','广告投放组'],
+  '跨端产品中心':['跨端产品组','跨端工程组'],
+  '增长与市场中心':['增长策略组','市场品牌组'],
+  '数据科学中心':['数据分析组','算法策略组'],
+  '商业策略中心':['策略规划组','行业研究组'],
+  '客户运营中心':['大客户组','渠道运营组'],
+  '商业化产品中心':['付费产品组','会员产品组']
+};
+let seats=[];let sid=1;
+function gen(zone,rows,cols){
+  const cs=centerMap[zone];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const center=cs[Math.floor(c/(cols/cs.length))]||cs[0];
+    const grp=groupMap[center][Math.floor(Math.random()*groupMap[center].length)];
+    const rand=Math.random();
+    let status='formal',emp=randName(),empType='正式';
+    if(rand<0.08){status='empty';emp=null}
+    else if(rand<0.25){status='temp';empType=['驻场','实习','项目实习','外包'][Math.floor(Math.random()*4)]}
+    seats.push({id:'WP-'+String(sid++).padStart(4,'0'),zone,center,group:grp,status,emp,empType});
+  }
+}
+gen('A',3,16);gen('B',3,16);gen('C',3,16);
+
+function renderZone(zid,zk){
+  const el=document.getElementById(zid);el.innerHTML='';
+  seats.filter(s=>s.zone===zk).forEach(s=>{
+    const d=document.createElement('div');
+    d.className='seat '+(s.status==='empty'?'empty':s.status==='temp'?'temp':'formal');
+    d.textContent=s.id.slice(-3);
+    d.dataset.id=s.id;
+    d.addEventListener('click',()=>showSeat(s));
+    d.addEventListener('mouseenter',e=>{
+      const t=document.getElementById('tip');
+      t.style.display='block';t.style.left=(e.pageX+12)+'px';t.style.top=(e.pageY+12)+'px';
+      t.innerHTML=`<b>${s.id}</b> · ${s.center}/${s.group}<br/>${s.emp?s.emp+' ('+s.empType+')':'空闲'}`;
+    });
+    d.addEventListener('mouseleave',()=>{document.getElementById('tip').style.display='none'});
+    el.appendChild(d);
+  });
+}
+function renderMap(){renderZone('zoneA','A');renderZone('zoneB','B');renderZone('zoneC','C')}
+
+function showSeat(s){
+  const el=document.getElementById('seat-detail');
+  if(s.status==='empty'){
+    el.innerHTML=`<div style="font-size:15px;font-weight:600;margin-bottom:12px">${s.id} <span class="tag gray">空闲</span></div>
+      <table class="tbl"><tbody>
+        <tr><td>归属中心</td><td>${s.center}</td></tr>
+        <tr><td>归属组别</td><td>${s.group}</td></tr>
+        <tr><td>区域</td><td>${s.zone} 区</td></tr>
+      </tbody></table>`;
+  } else {
+    const tag = s.status==='temp'?'<span class="tag orange">临卡</span>':'<span class="tag blue">标准</span>';
+    el.innerHTML=`<div style="font-size:15px;font-weight:600;margin-bottom:12px">${s.id} ${tag}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px;background:var(--soft);border-radius:6px">
+        <div class="avatar" style="background:${s.status==='temp'?'var(--pcg-orange)':'var(--pcg-blue)'}">${s.emp[0]}</div>
+        <div><div style="font-weight:600">${s.emp}</div><div style="font-size:11px;color:var(--muted)">${s.empType}</div></div>
+      </div>
+      <table class="tbl"><tbody>
+        <tr><td>归属中心</td><td>${s.center}</td></tr>
+        <tr><td>归属组别</td><td>${s.group}</td></tr>
+        <tr><td>员工类型</td><td>${s.empType}</td></tr>
+        <tr><td>状态</td><td><span class="tag ok">已占用</span></td></tr>
+      </tbody></table>`;
+  }
+  document.querySelectorAll('.seat').forEach(x=>x.classList.remove('highlight'));
+  document.querySelector(`[data-id="${s.id}"]`)?.classList.add('highlight');
+}
+
+function applyFilter(){
+  const center=document.getElementById('center-sel').value;
+  const group=document.getElementById('group-sel').value;
+  const type=document.getElementById('type-sel').value;
+  const kw=document.getElementById('search-seat').value.trim().toLowerCase();
+  document.querySelectorAll('.seat').forEach(el=>{
+    const s=seats.find(x=>x.id===el.dataset.id);if(!s)return;
+    let ok=true;
+    if(center!=='all'&&s.center!==center)ok=false;
+    if(group!=='all'&&s.group!==group)ok=false;
+    if(type==='formal'&&s.status!=='formal')ok=false;
+    if(type==='temp'&&s.status!=='temp')ok=false;
+    if(kw&&!(s.id.toLowerCase().includes(kw)||(s.emp||'').toLowerCase().includes(kw)))ok=false;
+    el.classList.toggle('dim',!ok);
+  });
+}
+function resetMap(){
+  ['center-sel','group-sel','type-sel'].forEach(i=>document.getElementById(i).value='all');
+  document.getElementById('search-seat').value='';applyFilter();
+}
+
+/* 成本 */
+function renderCost(){
+  const data=[
+    {c:'业务支持中心',n:14,f:13,t:1,cost:10528},
+    {c:'平台研发中心',n:34,f:30,t:4,cost:25568},
+    {c:'广告中心',n:38,f:32,t:6,cost:28576},
+    {c:'跨端产品中心',n:24,f:20,t:4,cost:18048},
+    {c:'增长与市场中心',n:20,f:18,t:2,cost:15040},
+    {c:'数据科学中心',n:22,f:18,t:4,cost:16544},
+    {c:'商业策略中心',n:16,f:14,t:2,cost:12032},
+    {c:'客户运营中心',n:18,f:14,t:4,cost:13536},
+    {c:'商业化产品中心',n:20,f:16,t:4,cost:15040},
+    {c:'视频商业化中心',n:18,f:14,t:4,cost:13536},
+    {c:'商业设计中心',n:14,f:11,t:3,cost:10528},
+    {c:'商业法务中心',n:10,f:10,t:0,cost:7520},
+    {c:'财务结算中心',n:12,f:11,t:1,cost:9024},
+    {c:'国际业务中心',n:14,f:10,t:4,cost:10528},
+    {c:'技术中台中心',n:16,f:13,t:3,cost:12032},
+  ];
+  const max=Math.max(...data.map(d=>d.cost));
+  document.getElementById('cost-bars').innerHTML=data.map(d=>`
+    <div class="cost-bar-row">
+      <div class="cost-bar-name">${d.c}</div>
+      <div class="cost-bar-track"><div class="cost-bar-fill" style="width:${d.cost/max*100}%">${Math.round(d.cost/max*100)}%</div></div>
+      <div class="cost-bar-num">¥ ${d.cost.toLocaleString()}</div>
+    </div>`).join('');
+  const total=data.reduce((s,d)=>s+d.cost,0);
+  document.getElementById('cost-tbl').innerHTML=data.map(d=>`<tr><td><b>${d.c}</b></td><td>${d.n}</td><td>${d.f}</td><td>${d.t}</td><td>¥ ${d.cost.toLocaleString()}</td><td>${(d.cost/total*100).toFixed(1)}%</td></tr>`).join('');
+}
+
+/* 页面切换 */
+function switchPage(p,color){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>{x.classList.remove('active','blue','purple','pink','orange')});
+  document.getElementById('page-'+p).classList.add('active');
+  const navItem=document.querySelector(`.nav-item[data-page="${p}"]`);
+  navItem.classList.add('active',color);
+  const titles={import:['模块 01','Excel 导入与初始化','blue'],wecom:['模块 02','企微架构关联','purple'],hire:['模块 03','入职触发工位分配','purple'],leave:['模块 04','离职触发工位释放','pink'],map:['模块 05','可视化全局看板','blue'],cost:['模块 06','成本数据汇总','orange']};
+  const [tag,name,col]=titles[p];
+  document.getElementById('pageTag').textContent=tag;
+  document.getElementById('pageTag').className='page-tag tag-'+col;
+  document.getElementById('pageName').textContent=name;
+}
+document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click',()=>switchPage(el.dataset.page,el.dataset.color)));
+
+/* Modal */
+function openModal(kind){
+  const t=document.getElementById('modal-title');
+  const b=document.getElementById('modal-body');
+  const ok=document.getElementById('modal-ok');
+  if(kind==='hire'){
+    t.innerHTML='🟣 模拟入职 · 自动分配工位';
+    b.innerHTML=`<div class="form-row"><label>员工姓名</label><input value="陈一帆"/></div>
+      <div class="form-row"><label>所属中心</label><select><option>平台研发中心</option></select></div>
+      <div class="form-row"><label>所属组别</label><select><option>平台研发一组</option></select></div>
+      <div class="form-row"><label>员工类型</label><select><option>正式</option><option>实习</option></select></div>
+      <div style="background:rgba(168,85,247,.08);padding:10px;border-radius:6px;font-size:12px;color:var(--pcg-purple)">系统将匹配平台研发一组中心点附近最近空标准工位</div>`;
+    ok.className='btn purple';
+    ok.onclick=()=>{closeModal();toast('已为陈一帆分配工位 WP-0067')};
+  } else {
+    t.innerHTML='🌸 模拟离职 · 自动释放工位';
+    b.innerHTML=`<div class="form-row"><label>员工姓名</label><input value="刘子轩"/></div>
+      <div class="form-row"><label>当前工位</label><input value="WP-0123" disabled/></div>
+      <div class="form-row"><label>离职日</label><input type="date" value="2026-05-31"/></div>
+      <div style="background:rgba(236,72,153,.08);padding:10px;border-radius:6px;font-size:12px;color:var(--pcg-pink)">系统将于离职日 0 点自动清除绑定数据，工位恢复为空位</div>`;
+    ok.className='btn pink';
+    ok.onclick=()=>{closeModal();toast('已设置 WP-0123 于 5/31 自动释放')};
+  }
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function toast(msg){const t=document.getElementById('toast');t.textContent='✓ '+msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+/* Init */
+renderMap();renderCost();
+['center-sel','group-sel','type-sel','search-seat'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',applyFilter);
+  document.getElementById(id).addEventListener('change',applyFilter);
+});
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+</script>
+</body>
+</html>
